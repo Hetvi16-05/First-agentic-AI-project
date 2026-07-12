@@ -19,14 +19,18 @@ llm = ChatOllama(model="qwen2.5:7b")
 # 3. Bind the tool to the LLM so it knows the tool exists
 llm_with_tools = llm.bind_tools([get_weather])
 
-def run_agent(user_input: str):
+# Global message history to remember the conversation
+chat_history = []
+
+def run_agent(user_input: str) -> str:
+    global chat_history
     print(f"\nUser: {user_input}")
     
-    messages = [HumanMessage(content=user_input)]
+    chat_history.append(HumanMessage(content=user_input))
     
     # Step 1: The Agent (LLM) thinks and decides whether to use a tool
-    response = llm_with_tools.invoke(messages)
-    messages.append(response)
+    response = llm_with_tools.invoke(chat_history)
+    chat_history.append(response)
     
     # Step 2: Check if the Agent decided to call any tools
     if response.tool_calls:
@@ -45,21 +49,28 @@ def run_agent(user_input: str):
                     name=tool_call['name'],
                     tool_call_id=tool_call['id']
                 )
-                messages.append(tool_message)
+                chat_history.append(tool_message)
                 
-                # Step 5: Agent formulates the final answer based on the tool result
-                final_response = llm_with_tools.invoke(messages)
-                print(f"🤖 Agent Final Answer: {final_response.content}")
+        # Step 5: Agent formulates the final answer based on all tool results
+        final_response = llm_with_tools.invoke(chat_history)
+        chat_history.append(final_response)
+        print(f"🤖 Agent Final Answer: {final_response.content}")
+        return final_response.content
                 
     else:
         # The agent didn't need a tool and answered directly
         print(f"🤖 Agent Answer: {response.content}")
+        return response.content
+
+def clear_history():
+    global chat_history
+    chat_history = []
 
 if __name__ == "__main__":
     print("--- Starting Basic Agentic AI Program ---")
     
     # Example 1: Asking a question that requires the tool
-    run_agent("What is the weather like in Tokyo?")
+    print(run_agent("What is the weather like in Tokyo?"))
     
     # Example 2: Asking a general question that doesn't need the tool
-    run_agent("Hi! Can you introduce yourself?")
+    print(run_agent("Hi! Can you introduce yourself?"))
