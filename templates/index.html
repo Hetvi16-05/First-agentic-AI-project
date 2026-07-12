@@ -268,8 +268,7 @@
             messageElement.classList.add('message', sender);
             messageElement.innerText = text;
             
-            // Insert before typing indicator
-            messagesContainer.insertBefore(messageElement, typingIndicator);
+            messagesContainer.appendChild(messageElement);
             scrollToBottom();
         }
 
